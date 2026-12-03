@@ -1,0 +1,699 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI-Based Smart Dress Code Detector</title>
+
+    <!-- TensorFlow Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f4fb;
+            color: #172554;
+        }
+
+        /* Header */
+
+        header {
+            background: linear-gradient(120deg, #101f50, #5145b8);
+            color: white;
+            text-align: center;
+            padding: 35px 15px;
+        }
+
+        header h1 {
+            font-size: 30px;
+            margin-bottom: 12px;
+        }
+
+        header p {
+            font-size: 15px;
+            color: #dbeafe;
+        }
+
+        /* Main Container */
+
+        .container {
+            max-width: 900px;
+            margin: 35px auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px #00000012;
+        }
+
+        .card h2 {
+            color: #30277d;
+            margin-bottom: 18px;
+        }
+
+        /* Buttons */
+
+        button {
+            background: #5145b8;
+            color: white;
+            border: none;
+            padding: 12px 22px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 8px 5px 8px 0;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #30277d;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Upload */
+
+        input[type="file"] {
+            margin: 18px 0;
+            max-width: 100%;
+        }
+
+        #preview {
+            width: 320px;
+            max-width: 100%;
+            display: block;
+            margin: 20px auto;
+            border-radius: 12px;
+        }
+
+        #webcam-container {
+            text-align: center;
+            margin: 15px auto;
+        }
+
+        #webcam-container canvas {
+            max-width: 100%;
+            border-radius: 12px;
+        }
+
+        /* Result */
+
+        #result {
+            margin-top: 20px;
+        }
+
+        .prediction {
+            margin: 18px 0;
+        }
+
+        .prediction p {
+            margin-bottom: 7px;
+            font-weight: bold;
+        }
+
+        .progress {
+            background: #e2e8f0;
+            height: 13px;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: #5145b8;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .status {
+            text-align: center;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 22px;
+            font-size: 17px;
+            font-weight: bold;
+        }
+
+        .neutral {
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+
+        .accepted {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .rejected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .review {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        #modelStatus {
+            margin-top: 12px;
+            color: #64748b;
+        }
+
+        /* Footer */
+
+        footer {
+            background: #101f50;
+            color: white;
+            text-align: center;
+            padding: 22px;
+        }
+
+        @media(max-width: 600px) {
+            header h1 {
+                font-size: 23px;
+            }
+
+            .container {
+                padding: 12px;
+            }
+
+            .card {
+                padding: 18px;
+            }
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <!-- HEADER -->
+
+    <header>
+
+        <h1>AI-Based Smart Dress Code Detector</h1>
+
+        <p>
+            Intelligent Clothing Recognition System
+        </p>
+
+    </header>
+
+
+    <div class="container">
+
+
+        <!-- MODEL SECTION -->
+
+        <div class="card">
+
+            <h2>Connect AI Model</h2>
+
+            <p>
+                Your Teachable Machine model is connected
+                through the predefined model URL.
+            </p>
+
+            <button onclick="loadModel()">
+                Load AI Model
+            </button>
+
+            <p id="modelStatus">
+                AI Model is not loaded.
+            </p>
+
+        </div>
+
+
+        <!-- IMAGE UPLOAD SECTION -->
+
+        <div class="card">
+
+            <h2>Dress Code Detection</h2>
+
+            <p>
+                Upload a student photograph to identify
+                the dress category.
+            </p>
+
+            <input
+                type="file"
+                id="imageUpload"
+                accept="image/*"
+            >
+
+            <img
+                id="preview"
+                alt="Uploaded student image"
+                hidden
+            >
+
+            <div id="webcam-container"></div>
+
+            <button onclick="startCamera()">
+                Start Webcam
+            </button>
+
+            <button onclick="stopCamera()">
+                Stop Webcam
+            </button>
+
+        </div>
+
+
+        <!-- RESULT SECTION -->
+
+        <div class="card">
+
+            <h2>Detection Results</h2>
+
+            <p id="message">
+                Waiting for image detection...
+            </p>
+
+            <div id="predictions"></div>
+
+            <div id="status" class="status neutral">
+
+                No Detection Yet
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- FOOTER -->
+
+    <footer>
+
+        <p>
+            AI-Based Smart Dress Code Detector
+        </p>
+
+        <p>
+            MCA Project | Image Recognition System
+        </p>
+
+    </footer>
+
+
+    <!-- JAVASCRIPT -->
+
+    <script>
+
+
+        // =================================
+        // 1. MODEL CONFIGURATION
+        // =================================
+
+        const MODEL_URL =
+        "https://teachablemachine.withgoogle.com/models/iDVZFkx8-/";
+
+
+        let model = null;
+
+        let webcam = null;
+
+        let cameraRunning = false;
+
+        let busy = false;
+
+
+        // =================================
+        // 2. LOAD AI MODEL
+        // =================================
+
+        async function loadModel() {
+
+            const status =
+            document.getElementById("modelStatus");
+
+            status.innerText = "Loading AI Model...";
+
+            try {
+
+                model = await tmImage.load(
+                    MODEL_URL + "model.json",
+                    MODEL_URL + "metadata.json"
+                );
+
+                status.innerText =
+                "AI Model Loaded Successfully!";
+
+                alert("AI Model Loaded Successfully!");
+
+            }
+
+            catch(error) {
+
+                model = null;
+
+                status.innerText =
+                "Model Loading Failed. Check internet connection.";
+
+                console.error(error);
+
+            }
+
+        }
+
+
+        // =================================
+        // 3. IMAGE UPLOAD
+        // =================================
+
+        document.getElementById("imageUpload")
+        .addEventListener("change", async function(event) {
+
+            if (!model) {
+
+                alert("Please load the AI model first!");
+
+                event.target.value = "";
+
+                return;
+
+            }
+
+            const file = event.target.files[0];
+
+            if (!file) return;
+
+            stopCamera();
+
+            const image =
+            document.getElementById("preview");
+
+            image.src = URL.createObjectURL(file);
+
+            image.hidden = false;
+
+            image.onload = async function() {
+
+                try {
+
+                    document.getElementById("message")
+                    .innerText = "Analyzing Image...";
+
+                    const predictions =
+                    await model.predict(image);
+
+                    displayResults(predictions);
+
+                }
+
+                catch(error) {
+
+                    console.error(error);
+
+                    document.getElementById("message")
+                    .innerText = "Image detection failed.";
+
+                }
+
+            };
+
+        });
+
+
+        // =================================
+        // 4. DISPLAY PREDICTION RESULTS
+        // =================================
+
+        function displayResults(predictions) {
+
+            predictions.sort((a, b) =>
+                b.probability - a.probability
+            );
+
+            const best = predictions[0];
+
+            const category = best.className;
+
+            const confidence =
+            (best.probability * 100).toFixed(2);
+
+            const output =
+            document.getElementById("predictions");
+
+            output.innerHTML = "";
+
+
+            // Display all class probabilities
+
+            predictions.forEach(item => {
+
+                const percentage =
+                (item.probability * 100).toFixed(2);
+
+                const prediction =
+                document.createElement("div");
+
+                prediction.className = "prediction";
+
+                const label =
+                document.createElement("p");
+
+                label.textContent =
+                item.className + ": " + percentage + "%";
+
+                const progress =
+                document.createElement("div");
+
+                progress.className = "progress";
+
+                const bar =
+                document.createElement("div");
+
+                bar.className = "progress-bar";
+
+                bar.style.width = percentage + "%";
+
+                progress.appendChild(bar);
+
+                prediction.appendChild(label);
+
+                prediction.appendChild(progress);
+
+                output.appendChild(prediction);
+
+            });
+
+
+            document.getElementById("message")
+            .innerText =
+            "Detected Category: " + category;
+
+
+            const status =
+            document.getElementById("status");
+
+            const name = category.toLowerCase();
+
+
+            // Low confidence check
+
+            if (best.probability < 0.60) {
+
+                status.className = "status review";
+
+                status.innerText =
+                "Uncertain Result - Manual Review Required | Confidence: "
+                + confidence + "%";
+
+            }
+
+
+            // Formal Dress
+
+            else if (name.includes("formal")) {
+
+                status.className = "status accepted";
+
+                status.innerText =
+                "FORMAL DRESS - ACCEPTED | Confidence: "
+                + confidence + "%";
+
+            }
+
+
+            // School Uniform
+
+            else if (name.includes("uniform")) {
+
+                status.className = "status accepted";
+
+                status.innerText =
+                "SCHOOL UNIFORM - ACCEPTED | Confidence: "
+                + confidence + "%";
+
+            }
+
+
+            // Casual Dress
+
+            else if (name.includes("casual")) {
+
+                status.className = "status rejected";
+
+                status.innerText =
+                "CASUAL DRESS - NOT ACCEPTED | Confidence: "
+                + confidence + "%";
+
+            }
+
+
+            // Unknown category
+
+            else {
+
+                status.className = "status review";
+
+                status.innerText =
+                "Unknown Category - Manual Review Required";
+
+            }
+
+        }
+
+
+        // =================================
+        // 5. START WEBCAM
+        // =================================
+
+        async function startCamera() {
+
+            if (!model) {
+
+                alert("Please load the AI model first!");
+
+                return;
+
+            }
+
+            if (cameraRunning) return;
+
+            try {
+
+                webcam =
+                new tmImage.Webcam(320, 240, true);
+
+                await webcam.setup();
+
+                await webcam.play();
+
+                cameraRunning = true;
+
+                document.getElementById("preview")
+                .hidden = true;
+
+                document.getElementById("webcam-container")
+                .replaceChildren(webcam.canvas);
+
+                webcamLoop();
+
+            }
+
+            catch(error) {
+
+                alert(
+                    "Unable to access webcam. Please allow camera permission."
+                );
+
+                console.error(error);
+
+            }
+
+        }
+
+
+        // =================================
+        // 6. WEBCAM PREDICTION LOOP
+        // =================================
+
+        async function webcamLoop() {
+
+            if (!cameraRunning) return;
+
+            webcam.update();
+
+            if (!busy) {
+
+                busy = true;
+
+                try {
+
+                    const predictions =
+                    await model.predict(webcam.canvas);
+
+                    displayResults(predictions);
+
+                }
+
+                catch(error) {
+
+                    console.error(error);
+
+                }
+
+                busy = false;
+
+            }
+
+            if (cameraRunning) {
+
+                requestAnimationFrame(webcamLoop);
+
+            }
+
+        }
+
+
+        // =================================
+        // 7. STOP WEBCAM
+        // =================================
+
+        function stopCamera() {
+
+            cameraRunning = false;
+
+            if (webcam) {
+
+                webcam.stop();
+
+                webcam = null;
+
+            }
+
+            document.getElementById("webcam-container")
+            .innerHTML = "";
+
+        }
+
+
+    </script>
+
+</body>
+
+</html>
